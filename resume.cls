@@ -39,6 +39,11 @@
 \RequirePackage{etoolbox}
 \RequirePackage{fontspec}
 \RequirePackage{fontawesome5}
+% xdvipdfmx needs a non-private glyph to build ToUnicode for icon-only fonts.
+\AddToHookNext{shipout/foreground}{%
+  \put(0,0){\FontAwesomeSolid\XeTeXglyph\XeTeXcharglyph32\relax
+            \FontAwesomeBrands\XeTeXglyph\XeTeXcharglyph32\relax}%
+}
 \RequirePackage{parskip}  % auto adjust parskip and items skip
 \RequirePackage{titlesec}
 \RequirePackage{enumitem}

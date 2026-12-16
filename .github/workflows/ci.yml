@@ -13,10 +13,26 @@ jobs:
   resume:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      publish: ${{ steps.changes.outputs.publish }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && '0' || '1' }}
+
+      - name: Detect changes to resume inputs
+        id: changes
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: |
+          # Include any unpublished inputs from a cancelled or failed build.
+          published=$(git log -1 --format=%H --author='github-actions\[bot\]' -- resume-zh.pdf)
+          if [[ -n "$published" ]]; then
+            changes=$(git diff --name-only "$published" HEAD -- resume-zh.tex resume.cls resume.jpg \
+              fontawesome5.sty fontawesome5/ Makefile .latexmkrc md5-hashquine/ .github/workflows/ci.yml)
+            if [[ -z "$changes" ]]; then exit 0; fi
+          fi
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -84,3 +100,40 @@ jobs:
             echo 'Modified PDF incorrectly passed MD5 verification' >&2
             exit 1
           fi
+
+      - name: Pass tested PDF to publisher
+        if: steps.changes.outputs.publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resume-pdf
+          path: resume-zh.pdf
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  publish:
+    needs: resume
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.resume.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: resume-pdf
+          path: ${{ runner.temp }}/tested
+      - name: Commit only the tested PDF
+        run: |
+          remote=$(git ls-remote --exit-code origin refs/heads/master)
+          if [[ "${remote%%[[:space:]]*}" != "$GITHUB_SHA" ]]; then exit 0; fi
+          cp "$RUNNER_TEMP/tested/resume-zh.pdf" resume-zh.pdf
+          git add -- resume-zh.pdf
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Update generated resume PDF' -- resume-zh.pdf
+          git push origin HEAD:refs/heads/master
