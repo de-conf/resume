@@ -70,20 +70,19 @@ jobs:
           cd "$fonts"
           fetch() {
             if [[ ! -f "$1" ]]; then
-              curl -fsSL --retry 3 -H 'Accept: application/vnd.github.raw+json' \
-                "https://api.github.com/repos/$2" -o "$1"
+              curl -fsSL --retry 3 "https://raw.githubusercontent.com/$2" -o "$1"
             fi
             printf '%s  %s\n' "$3" "$1" | sha256sum -c -
           }
-          han='adobe-fonts/source-han-serif/contents/OTF/SimplifiedChinese/SourceHanSerifSC'
           adobe='7889f11bf31170b5d092a083b357c8c8130f89e0'
-          fa='FortAwesome/Font-Awesome/contents/otfs/Font%20Awesome%205%20'
           awesome='7d3d774145ac38663f6d1effc6def0334b68ab7e'
-          fetch regular.otf "$han-Regular.otf?ref=$adobe" 78aa7a328fd974df2d688c8a9fd74a33d8334dfa84ab24d9d11efb2ffc464117
-          fetch bold.otf "$han-Bold.otf?ref=$adobe" 706b8c0de2deff6cbc0c87e2cdedfd33a78b7ffd76cebb4549012f197ba611fe
-          fetch free.otf "${fa}Free-Regular-400.otf?ref=$awesome" 03b451b1e5004fe80deb195d8fb62e2c4ef54d62869d394a273ad8b9df2e86d9
-          fetch solid.otf "${fa}Free-Solid-900.otf?ref=$awesome" 3fd1f8e855a002e563bff4a88e7be224da1a3543648e742543dcb7c3c94aa8e2
-          fetch brands.otf "${fa}Brands-Regular-400.otf?ref=$awesome" f0bb5e75cb2681d91b33efa24ee594df9829089830ca07b6ce8f90246af9d36e
+          han="adobe-fonts/source-han-serif/$adobe/OTF/SimplifiedChinese/SourceHanSerifSC"
+          fa="FortAwesome/Font-Awesome/$awesome/otfs/Font%20Awesome%205%20"
+          fetch regular.otf "$han-Regular.otf" 78aa7a328fd974df2d688c8a9fd74a33d8334dfa84ab24d9d11efb2ffc464117
+          fetch bold.otf "$han-Bold.otf" 706b8c0de2deff6cbc0c87e2cdedfd33a78b7ffd76cebb4549012f197ba611fe
+          fetch free.otf "${fa}Free-Regular-400.otf" 03b451b1e5004fe80deb195d8fb62e2c4ef54d62869d394a273ad8b9df2e86d9
+          fetch solid.otf "${fa}Free-Solid-900.otf" 3fd1f8e855a002e563bff4a88e7be224da1a3543648e742543dcb7c3c94aa8e2
+          fetch brands.otf "${fa}Brands-Regular-400.otf" f0bb5e75cb2681d91b33efa24ee594df9829089830ca07b6ce8f90246af9d36e
           fc-cache -f "$fonts"
 
       - name: Build from source, ignoring the tracked PDF
