@@ -11,33 +11,31 @@
 % Adjust icon size (default: same size as the text)
 \iconsize{\Large}
 
-% File information shown at the footer of the last page
+% File information shown on every page
 \fileinfo{%
-  \faCopyright{} 2024--2024, 陈佳庚 \hspace{0.5em}
+  \faCopyright{} 2024--\the\year, 陈佳庚 \hspace{0.5em}
   \creativecommons{by}{4.0} \hspace{0.5em}
   \githublink{de-conf}{resume} \hspace{0.5em}
   \faEdit{} \today
 }
 
-\name{佳\ 庚}{陈}
+\filehash{\makebox[160bp][l]{\rule[-2bp]{0pt}{10bp}\special{pdf:content /ResumeHash MP}}}
+
+\name{佳庚}{陈}
 
 \keywords{Linux, Programming, Python, C, Shell,Docker, SysAdmin, Ci,KVM}
 
-% \tagline{\icon{\faBinoculars}} <position-to-look-for>}
-% \tagline{<current-position>}
+\tagline{Linux 系统运维 · 云计算 · DevOps}
 
 % \photo{<height>}{<filename>}
 
 \profile{
-  \mobile{18700668464}
-  \email{mail@deconf.xyz}
-  \blog{deconf.xyz} \\
-  \university{西安石油大学}
-  \degree{网络工程 \textbullet 本科}
-  \birthday{1998-04-07} 
-  \github{de-conf} \\
-  \job{求职意向:Linux系统运维,云计算方向,Devops}
-  \address{陕西省 \textbullet 西安市}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}
+    \mobile{18700668464} & \email{mail@deconf.xyz} &
+    \blog{deconf.xyz} & \github{de-conf} \\[1pt]
+    \university{西安石油大学} & \degree{网络工程 \textbullet 本科} &
+    \birthday{1998-04-07} & \address{陕西省 \textbullet 西安市}
+  \end{tabular*}%
   % \icontext{<fa-briefcase>}{<text>}
   % Custom information:
   % \icontext{<icon>}{<text>}

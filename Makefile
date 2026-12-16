@@ -1,4 +1,4 @@
-DEPS:= resume.cls fontawesome5/fontawesome5.sty
+DEPS:= resume.cls resume.jpg fontawesome5.sty .latexmkrc md5-hashquine/build.py
 SRCS:= resume-zh.tex 
 PDFS:= $(SRCS:%.tex=%.pdf)
 
@@ -8,21 +8,20 @@ DISTDIR= resume.$(DATE)
 # Environment variables
 TEXINPUTS:= .:fontawesome5:$(TEXINPUTS)
 
-all: $(PDFS)
+all: zh
 zh: resume-zh.pdf
- $(PDFS):
-	gs -dBATCH -dNOPAUSE -dPrinted=false \
-		-sDEVICE=pdfwrite \
-		-sOutputFile=$@ \
-		$(PDFS)
+	@python3 md5-hashquine/build.py --check $< || $(MAKE) -B $< -o md5-hashquine/.cache/.ready
 
-resume-zh.pdf: resume-zh.tex $(DEPS)
-	env TEXINPUTS=$(TEXINPUTS) latexmk -xelatex $<
+resume-zh.pdf: resume-zh.tex $(DEPS) | md5-hashquine/.cache/.ready
+	env TEXINPUTS=$(TEXINPUTS) latexmk -silent -g -halt-on-error -xelatex $<
 
+md5-hashquine/.cache/.ready: Makefile
+	python3 -m pip install --upgrade --target md5-hashquine/.cache pypdf==7.4.0 fonttools==4.69.1
+	touch $@
 
 dist: all
 	mkdir $(DISTDIR)
-	cp Makefile $(DEPS) $(SRCS) $(PDFS) $(DISTDIR)/
+	cp --parents Makefile $(DEPS) md5-hashquine/LICENSE $(SRCS) $(PDFS) $(DISTDIR)/
 	tar -cjf $(DISTDIR).tar.bz2 $(DISTDIR)/
 	rm -r $(DISTDIR)
 

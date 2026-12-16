@@ -31,7 +31,9 @@
 \RequirePackage[%
   a4paper,%
   margin=1.5cm,%
-  includefoot,
+  headheight=15pt,headsep=14pt,%
+  footskip=40pt,%
+  includefoot,%
 ]{geometry}
 \RequirePackage{xparse}
 \RequirePackage{etoolbox}
@@ -45,7 +47,7 @@
 \RequirePackage{multirow}
 \RequirePackage{makecell}  % multirowcell
 \RequirePackage{longtable}
-\RequirePackage[usenames,dvipsnames]{xcolor}
+\RequirePackage[dvipsnames]{xcolor}
 \RequirePackage{tikz}
 \RequirePackage[skins]{tcolorbox}  % required by tikz to make the header
 \RequirePackage{csquotes}
@@ -54,6 +56,7 @@
   \RequirePackage{xeCJK}
 }{}
 \RequirePackage{microtype}
+\RequirePackage{fancyhdr}
 
 %
 % Hyperref
@@ -65,14 +68,14 @@
     pdfborder={0 0 0},% No border around links
     pdfauthor={%
       \ifdef{\@zh}{%
-        \@lastname{} \@firstname%
+        \@lastname\@firstname%
       }{%
         \@firstname{} \@lastname%
       }%
     },%
     pdftitle={%
       \ifdef{\@zh}{%
-        简历 | \@lastname{} \@firstname{}
+        简历 | \@lastname\@firstname{}
         \ifdef{\@tagline}{| \@tagline}{}%
       }{%
         Resume | \@firstname{} \@lastname{}
@@ -83,6 +86,7 @@
   }%
 }
 \RequirePackage{hyperref}
+\pdfstringdefDisableCommands{\def\icon#1{}}
 
 %%
 %% General settings
@@ -96,6 +100,8 @@
 % Chinese setup
 \ifdef{\@zh}{
   \setCJKmainfont{Source Han Serif SC}
+  \setCJKsansfont{Source Han Serif SC}
+  \setCJKmonofont{Source Han Serif SC}
   % Redefine '\emph' to bold style
   % Credit: https://tex.stackexchange.com/a/227644
   \let\emph\relax  % there's no \RedeclareTextFontCommand
@@ -134,15 +140,31 @@
   \leavevmode\hbox{\the\year.\twodigits\month.\twodigits\day}
 }
 
-% Non-numbered pages
-\pagestyle{empty}
-
-% Last-page style
-\def\ps@lastpage{%
-  \def\@oddfoot{\textcolor{gray}{\footnotesize\@fileinfo}\hfil}%
-  \def\@evenfoot{\textcolor{gray}{\footnotesize\@fileinfo}\hfil}%
+\def\@fileinfo{}
+\fancypagestyle{resume}{%
+  \fancyhf{}%
+  \renewcommand{\headrule}{{\color{accentcolor!25}\hrule height 0.4pt}}%
+  \fancyhead[L]{\small\bfseries\color{accentcolor}%
+    \ifnum\value{page}=1\relax
+      \ifdef{\@zh}{个人简历}{Resume}%
+    \else
+      \ifdef{\@zh}{\@lastname\@firstname}{\@firstname\space\@lastname}%
+    \fi}%
+  \fancyhead[R]{\footnotesize\color{accentcolor!75}\ifdef{\@tagline}{\@tagline}{}}%
+  \renewcommand{\footrule}{\color{accentcolor!25}\hrule height 0.4pt\vskip 5pt}%
+  \fancyfoot[C]{%
+    \footnotesize\color{black!60}%
+    \makebox[\linewidth][l]{\@fileinfo\hfill
+      \ttfamily\textcolor{accentcolor}{\thepage}\enspace/\enspace\PreviousTotalPages}%
+    \ifnum\value{page}=\PreviousTotalPages\relax
+      \ifdef{\@filehash}{%
+        \par\vspace{3pt}\raggedright\setlength{\fboxsep}{2pt}%
+        Resume MD5:\enspace\colorbox{accentcolor!6}{\@filehash}%
+      }{}%
+    \fi
+  }%
 }
-\AtEndDocument{\thispagestyle{lastpage}}
+\pagestyle{resume}
 
 % No paragraph indentation
 \setlength{\parindent}{0em}
@@ -263,6 +285,7 @@
 \newcommand*{\keywords}[1]{\def\@keywords{#1}}
 % File information
 \newcommand*{\fileinfo}[1]{\def\@fileinfo{#1}}
+\newcommand*{\filehash}[1]{\def\@filehash{#1}}
 
 % Photo: \photo{<diameter>}{<photo>}
 \newcommand{\photo}[2]{\def\@photo{#2}\def\@photodiameter{#1}}
@@ -319,7 +342,7 @@
 \newcommand*{\user}[2]{%
   \color{accentcolor}{%
     \ifdef{\@zh}%
-      {{\LARGE\bfseries #2 #1}}%
+      {{\LARGE\bfseries #2#1}}%
       {{\LARGE\bfseries #1 \textsc{#2}}}%
 }}
 
@@ -340,12 +363,9 @@
   }{%
     \begin{minipage}{\dimexpr\linewidth-\@photodiameter-2em}
   }
-    \user{\@firstname}{\@lastname}
-    \ifdef{\@tagline}{%
-      \medskip \\
-      \resumetitle{\@tagline}
-    }{}
+    \user{\@firstname}{\@lastname}%
     \medskip \\
+    \small\raggedright\iconsize{\small}%
     \@profile
   \end{minipage}
 }
@@ -375,7 +395,7 @@
     {\begin{tabular}{R{\leftcolwidth} #1 L{\rightcolwidth}}}%
     {\begin{tabular}{R{\leftcolwidth} L{\rightcolwidth}}}%
 }{%
-  \end{tabular}
+  \end{tabular}%
 }
 
 \NewDocumentCommand{\entry}{m m}{
@@ -394,12 +414,12 @@
 % \begin{competences}[width]
 \NewDocumentEnvironment{competences}{o}{%
   \IfValueTF{#1}{%
-    \begin{tabular}{R{#1} L{\dimexpr \textwidth - #1 - 4\tabcolsep}}
+    \begin{tabular}{R{#1} L{\dimexpr \textwidth - #1 - 4\tabcolsep}}%
   }{%
-    \begin{tabular}{R{\leftcolwidth} L{\rightcolwidth}}
-  }
+    \begin{tabular}{R{\leftcolwidth} L{\rightcolwidth}}%
+  }%
 }{%
-  \end{tabular}
+  \end{tabular}%
 }
 
 \NewDocumentCommand{\comptence}{m m}{
@@ -411,9 +431,9 @@
 %%
 
 \NewDocumentEnvironment{educations}{}{%
-  \begin{tabular}{R{\leftcolwidth} | L{\rightcolwidth}}
+  \begin{tabular}{R{\leftcolwidth} | L{\dimexpr \rightcolwidth - \arrayrulewidth\relax}}%
 }{%
-  \end{tabular}
+  \end{tabular}%
 }
 
 % \education
@@ -438,9 +458,9 @@
 %%
 
 \NewDocumentEnvironment{projects}{}{%
-  \begin{longtable}{R{\leftcolwidth} | L{\rightcolwidth}}
+  \begin{longtable}{R{\leftcolwidth} | L{\dimexpr \rightcolwidth - \arrayrulewidth\relax}}%
 }{%
-  \end{longtable}
+  \end{longtable}%
 }
 
 % \project
@@ -472,9 +492,9 @@
 %%
 
 \NewDocumentEnvironment{experiences}{}{%
-  \begin{longtable}{R{\leftcolwidth} | L{\rightcolwidth}}
+  \begin{longtable}{R{\leftcolwidth} | L{\dimexpr \rightcolwidth - \arrayrulewidth\relax}}%
 }{%
-  \end{longtable}
+  \end{longtable}%
 }
 
 % \experience
@@ -515,9 +535,9 @@
 %%
 
 \NewDocumentEnvironment{skills}{}{%
-  \begin{tabular}{R{\leftcolwidth} L{\rightcolwidth}}
+  \begin{tabular}{R{\leftcolwidth} L{\rightcolwidth}}%
 }{%
-  \end{tabular}
+  \end{tabular}%
 }
 
 \NewDocumentCommand{\skill}{m m}{

@@ -12,3 +12,4 @@ dist/
 *.tar.bz2
 resume-zh.synctex.gz
 resume-en.pdf
+md5-hashquine/.cache/
