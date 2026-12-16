@@ -1,0 +1,86 @@
+name: Resume CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  resume:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            Makefile
+            .github/workflows/ci.yml
+
+      - name: Check Python and latexmk configuration
+        run: |
+          python -m pip install ruff==0.14.10
+          ruff check md5-hashquine/build.py fontawesome5/make-fontawesome5.py
+          perl -c .latexmkrc
+
+      - name: Install XeLaTeX and PDF tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fontconfig fonts-ibm-plex ghostscript latexmk make \
+            texlive-xetex texlive-lang-chinese texlive-latex-extra \
+            texlive-fonts-recommended texlive-plain-generic
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/share/fonts/resume
+            md5-hashquine/.cache/optimized.pdf
+          key: resume-assets-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml', 'md5-hashquine/build.py') }}
+
+      - name: Install and verify missing fonts
+        run: |
+          fonts="$HOME/.local/share/fonts/resume"
+          mkdir -p "$fonts"
+          cd "$fonts"
+          fetch() {
+            if [[ ! -f "$1" ]]; then
+              curl -fsSL --retry 3 -H 'Accept: application/vnd.github.raw+json' \
+                "https://api.github.com/repos/$2" -o "$1"
+            fi
+            printf '%s  %s\n' "$3" "$1" | sha256sum -c -
+          }
+          han='adobe-fonts/source-han-serif/contents/OTF/SimplifiedChinese/SourceHanSerifSC'
+          adobe='7889f11bf31170b5d092a083b357c8c8130f89e0'
+          fa='FortAwesome/Font-Awesome/contents/otfs/Font%20Awesome%205%20'
+          awesome='7d3d774145ac38663f6d1effc6def0334b68ab7e'
+          fetch regular.otf "$han-Regular.otf?ref=$adobe" 78aa7a328fd974df2d688c8a9fd74a33d8334dfa84ab24d9d11efb2ffc464117
+          fetch bold.otf "$han-Bold.otf?ref=$adobe" 706b8c0de2deff6cbc0c87e2cdedfd33a78b7ffd76cebb4549012f197ba611fe
+          fetch free.otf "${fa}Free-Regular-400.otf?ref=$awesome" 03b451b1e5004fe80deb195d8fb62e2c4ef54d62869d394a273ad8b9df2e86d9
+          fetch solid.otf "${fa}Free-Solid-900.otf?ref=$awesome" 3fd1f8e855a002e563bff4a88e7be224da1a3543648e742543dcb7c3c94aa8e2
+          fetch brands.otf "${fa}Brands-Regular-400.otf?ref=$awesome" f0bb5e75cb2681d91b33efa24ee594df9829089830ca07b6ce8f90246af9d36e
+          fc-cache -f "$fonts"
+
+      - name: Build from source, ignoring the tracked PDF
+        run: make -B zh
+
+      - name: Test PDF rendering and MD5 verification
+        shell: bash
+        run: |
+          gs -q -dSAFER -dBATCH -dNOPAUSE -dPDFSTOPONERROR -sDEVICE=nullpage resume-zh.pdf
+          python md5-hashquine/build.py --check resume-zh.pdf
+          cp resume-zh.pdf "$RUNNER_TEMP/changed.pdf"
+          printf '\n' >> "$RUNNER_TEMP/changed.pdf"
+          if python md5-hashquine/build.py --check "$RUNNER_TEMP/changed.pdf"; then
+            echo 'Modified PDF incorrectly passed MD5 verification' >&2
+            exit 1
+          fi
