@@ -1,9 +1,13 @@
-name: Resume CI
+name: 简历检查与发布
 
 on: [push, pull_request]
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
@@ -11,30 +15,35 @@ concurrency:
 
 jobs:
   resume:
+    name: 构建与验证
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
       publish: ${{ steps.changes.outputs.publish }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # @ 后是官方 Action 的版本指纹，不是简历仓库的提交号。
+      - name: 检出本次提交或 PR 合并结果
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # 只有 master 发布需要完整历史，其他构建只取当前版本。
           fetch-depth: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && '0' || '1' }}
 
-      - name: Detect changes to resume inputs
+      - name: 比较上次发布以来的简历源码变更
         id: changes
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         run: |
-          # Include any unpublished inputs from a cancelled or failed build.
+          # 以最近一次成功回写为基准，避免遗漏失败或取消的构建。
           published=$(git log -1 --format=%H --author='github-actions\[bot\]' -- resume-zh.pdf)
           if [[ -n "$published" ]]; then
-            changes=$(git diff --name-only "$published" HEAD -- resume-zh.tex resume.cls resume.jpg \
+            changes=$(git diff --name-only "$published" HEAD -- resume-zh.tex page-style.tex resume.cls resume.jpg \
               fontawesome5.sty fontawesome5/ Makefile .latexmkrc md5-hashquine/ .github/workflows/ci.yml)
             if [[ -z "$changes" ]]; then exit 0; fi
           fi
           echo 'publish=true' >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: 配置 Python 并恢复 pip 下载缓存
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
           cache: pip
@@ -42,65 +51,51 @@ jobs:
             Makefile
             .github/workflows/ci.yml
 
-      - name: Check Python and latexmk configuration
+      - name: 检查 Python 代码和 latexmk 配置
         run: |
           python -m pip install ruff==0.14.10
           ruff check md5-hashquine/build.py fontawesome5/make-fontawesome5.py
           perl -c .latexmkrc
 
-      - name: Install XeLaTeX and PDF tools
+      - name: 安装排版工具、字体和 PDF 验证工具
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            fontconfig fonts-ibm-plex ghostscript latexmk make \
+            fontconfig fonts-ibm-plex fonts-noto-cjk ghostscript latexmk make zip texlive-fonts-extra \
             texlive-xetex texlive-lang-chinese texlive-latex-extra \
             texlive-fonts-recommended texlive-plain-generic
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.local/share/fonts/resume
-            md5-hashquine/.cache/optimized.pdf
-          key: resume-assets-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml', 'md5-hashquine/build.py') }}
-
-      - name: Install and verify missing fonts
+      - name: 注册 TeX Live 自带的 Font Awesome 5 字体
         run: |
+          # 个人版按字体族名加载，需把 TeX 字体注册给 Fontconfig。
           fonts="$HOME/.local/share/fonts/resume"
           mkdir -p "$fonts"
-          cd "$fonts"
-          fetch() {
-            if [[ ! -f "$1" ]]; then
-              curl -fsSL --retry 3 "https://raw.githubusercontent.com/$2" -o "$1"
-            fi
-            printf '%s  %s\n' "$3" "$1" | sha256sum -c -
-          }
-          adobe='7889f11bf31170b5d092a083b357c8c8130f89e0'
-          awesome='7d3d774145ac38663f6d1effc6def0334b68ab7e'
-          han="adobe-fonts/source-han-serif/$adobe/OTF/SimplifiedChinese/SourceHanSerifSC"
-          fa="FortAwesome/Font-Awesome/$awesome/otfs/Font%20Awesome%205%20"
-          fetch regular.otf "$han-Regular.otf" 78aa7a328fd974df2d688c8a9fd74a33d8334dfa84ab24d9d11efb2ffc464117
-          fetch bold.otf "$han-Bold.otf" 706b8c0de2deff6cbc0c87e2cdedfd33a78b7ffd76cebb4549012f197ba611fe
-          fetch free.otf "${fa}Free-Regular-400.otf" 03b451b1e5004fe80deb195d8fb62e2c4ef54d62869d394a273ad8b9df2e86d9
-          fetch solid.otf "${fa}Free-Solid-900.otf" 3fd1f8e855a002e563bff4a88e7be224da1a3543648e742543dcb7c3c94aa8e2
-          fetch brands.otf "${fa}Brands-Regular-400.otf" f0bb5e75cb2681d91b33efa24ee594df9829089830ca07b6ce8f90246af9d36e
+          for font in FontAwesome5{Free-Regular-400,Free-Solid-900,Brands-Regular-400}.otf; do
+            install -m 0644 "$(kpsewhich "$font")" "$fonts/$font"
+          done
           fc-cache -f "$fonts"
 
-      - name: Build from source, ignoring the tracked PDF
+      - name: 构建通用模板并验证预览 PDF
+        run: |
+          make template
+          gs -q -dSAFER -dBATCH -dNOPAUSE -dPDFSTOPONERROR -sDEVICE=nullpage dist/template/main.pdf
+
+      - name: 从源码重新编译个人简历
+        # 仓库已跟踪 PDF，强制重建以免误测旧文件。
         run: make -B zh
 
-      - name: Test PDF rendering and MD5 verification
-        shell: bash
+      - name: 验证 PDF 渲染和 MD5 正反例
         run: |
           gs -q -dSAFER -dBATCH -dNOPAUSE -dPDFSTOPONERROR -sDEVICE=nullpage resume-zh.pdf
           python md5-hashquine/build.py --check resume-zh.pdf
           cp resume-zh.pdf "$RUNNER_TEMP/changed.pdf"
           printf '\n' >> "$RUNNER_TEMP/changed.pdf"
           if python md5-hashquine/build.py --check "$RUNNER_TEMP/changed.pdf"; then
-            echo 'Modified PDF incorrectly passed MD5 verification' >&2
+            echo '修改后的 PDF 不应通过 MD5 校验' >&2
             exit 1
           fi
 
-      - name: Pass tested PDF to publisher
+      - name: 上传已验证的 PDF 供发布任务使用
         if: steps.changes.outputs.publish == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -111,6 +106,7 @@ jobs:
           overwrite: true
 
   publish:
+    name: 发布个人简历
     needs: resume
     if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.resume.outputs.publish == 'true'
     runs-on: ubuntu-24.04
@@ -118,15 +114,19 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      # 发布使用独立运行器，重新检出触发版本；不在写权限下执行构建脚本。
+      - name: 检出本次构建对应的 master 提交
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 下载本次运行已验证的 PDF
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: resume-pdf
           path: ${{ runner.temp }}/tested
-      - name: Commit only the tested PDF
+
+      - name: 仅提交并推送更新后的简历 PDF
         run: |
+          # 构建期间若有新提交，由新任务发布，不覆盖最新版本。
           remote=$(git ls-remote --exit-code origin refs/heads/master)
           if [[ "${remote%%[[:space:]]*}" != "$GITHUB_SHA" ]]; then exit 0; fi
           cp "$RUNNER_TEMP/tested/resume-zh.pdf" resume-zh.pdf

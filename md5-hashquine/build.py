@@ -7,7 +7,6 @@ import sys
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.request import urlopen
 
 cache = Path(__file__).resolve().parent / '.cache'
 sys.path.insert(0, str(cache))
@@ -19,22 +18,14 @@ try:
 except ImportError:
     sys.exit('Run make zh to install the local build dependencies')
 
-URL = 'https://github.com/HE7086/pdf-md5-hashquine/releases/download/optimized/md5.pdf'
+# HE7086/pdf-md5-hashquine, release "optimized" (see LICENSE).
 SHA256 = '1eeb3f26ff4917d3d234040090282a85cbaca43be2ab3e7371b58288fe71f3a9'
 
 
 def image_prefix():
-    sample = cache / 'optimized.pdf'
-    if sample.exists():
-        data = sample.read_bytes()
-    else:
-        with urlopen(URL, timeout=30) as response:
-            data = response.read()
+    data = Path(__file__).with_name('optimized.pdf').read_bytes()
     if hashlib.sha256(data).hexdigest() != SHA256:
         sys.exit('Unexpected hashquine template SHA-256')
-    if not sample.exists():
-        cache.mkdir(exist_ok=True)
-        sample.write_bytes(data)
     # Only the header and 32 JPEG objects, never the example document.
     return data[:data.index(b'37 0 obj\n')]
 

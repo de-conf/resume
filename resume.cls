@@ -22,6 +22,7 @@
 
 \DeclareOption{monochrome}{\def\@monochrome{true}}
 \DeclareOption{zh}{\def\@zh{true}}
+\DeclareOption{portable}{\def\@portable{true}}
 \ProcessOptions\relax
 
 %%
@@ -40,10 +41,12 @@
 \RequirePackage{fontspec}
 \RequirePackage{fontawesome5}
 % xdvipdfmx needs a non-private glyph to build ToUnicode for icon-only fonts.
+\ifdefined\FontAwesomeSolid
 \AddToHookNext{shipout/foreground}{%
   \put(0,0){\FontAwesomeSolid\XeTeXglyph\XeTeXcharglyph32\relax
             \FontAwesomeBrands\XeTeXglyph\XeTeXcharglyph32\relax}%
 }
+\fi
 \RequirePackage{parskip}  % auto adjust parskip and items skip
 \RequirePackage{titlesec}
 \RequirePackage{enumitem}
@@ -60,8 +63,7 @@
 \ifdef{\@zh}{
   \RequirePackage{xeCJK}
 }{}
-\RequirePackage{microtype}
-\RequirePackage{fancyhdr}
+\ifundef{\@portable}{\RequirePackage{microtype}}{}
 
 %
 % Hyperref
@@ -99,14 +101,25 @@
 
 % Fonts
 \defaultfontfeatures{Mapping=tex-text}
-\setmainfont{IBM Plex Serif}
-\setmonofont{IBM Plex Mono}
+\ifundef{\@portable}{%
+  \setmainfont{IBM Plex Serif}
+  \setmonofont{IBM Plex Mono}
+}{}
 
 % Chinese setup
 \ifdef{\@zh}{
-  \setCJKmainfont{Source Han Serif SC}
-  \setCJKsansfont{Source Han Serif SC}
-  \setCJKmonofont{Source Han Serif SC}
+  \ifdef{\@portable}{%
+    \setCJKmainfont[BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}
+    \setCJKsansfont[BoldFont=FandolHei-Bold.otf]{FandolHei-Regular.otf}
+    \setCJKmonofont{FandolFang-Regular.otf}
+  }{%
+    \IfFontExistsTF{Source Han Serif SC}
+      {\def\resumeCJKFont{Source Han Serif SC}}
+      {\def\resumeCJKFont{Noto Serif CJK SC}}
+    \setCJKmainfont{\resumeCJKFont}
+    \setCJKsansfont{\resumeCJKFont}
+    \setCJKmonofont{\resumeCJKFont}
+  }
   % Redefine '\emph' to bold style
   % Credit: https://tex.stackexchange.com/a/227644
   \let\emph\relax  % there's no \RedeclareTextFontCommand
@@ -122,7 +135,7 @@
 \newcommand*{\mailSymbol}{\faAt}
 \newcommand*{\mobileSymbol}{\faPhone}  % \faMobilePhone is too narrow
 \newcommand*{\linkedinSymbol}{\faLinkedin}
-\newcommand*{\locationSymbol}{\faMapMarkerAlt}
+\newcommand*{\locationSymbol}{\ifdefined\faMapMarkerAlt\faMapMarkerAlt\else\faMapMarker\fi}
 \newcommand*{\phoneSymbol}{\faPhone}
 \newcommand*{\universitySymbol}{\faUniversity}
 \newcommand*{\job}{\faBriefcase}
@@ -145,31 +158,8 @@
   \leavevmode\hbox{\the\year.\twodigits\month.\twodigits\day}
 }
 
-\def\@fileinfo{}
-\fancypagestyle{resume}{%
-  \fancyhf{}%
-  \renewcommand{\headrule}{{\color{accentcolor!25}\hrule height 0.4pt}}%
-  \fancyhead[L]{\small\bfseries\color{accentcolor}%
-    \ifnum\value{page}=1\relax
-      \ifdef{\@zh}{个人简历}{Resume}%
-    \else
-      \ifdef{\@zh}{\@lastname\@firstname}{\@firstname\space\@lastname}%
-    \fi}%
-  \fancyhead[R]{\footnotesize\color{accentcolor!75}\ifdef{\@tagline}{\@tagline}{}}%
-  \renewcommand{\footrule}{\color{accentcolor!25}\hrule height 0.4pt\vskip 5pt}%
-  \fancyfoot[C]{%
-    \footnotesize\color{black!60}%
-    \makebox[\linewidth][l]{\@fileinfo\hfill
-      \ttfamily\textcolor{accentcolor}{\thepage}\enspace/\enspace\PreviousTotalPages}%
-    \ifnum\value{page}=\PreviousTotalPages\relax
-      \ifdef{\@filehash}{%
-        \par\vspace{3pt}\raggedright\setlength{\fboxsep}{2pt}%
-        Resume MD5:\enspace\colorbox{accentcolor!6}{\@filehash}%
-      }{}%
-    \fi
-  }%
-}
-\pagestyle{resume}
+\newcommand*{\resumeName}{\ifdef{\@zh}{\@lastname\@firstname}{\@firstname\space\@lastname}}
+\newcommand*{\resumeTagline}{\ifdef{\@tagline}{\@tagline}{}}
 
 % No paragraph indentation
 \setlength{\parindent}{0em}
@@ -288,9 +278,6 @@
 \newcommand*{\tagline}[1]{\def\@tagline{#1}}
 % Keywords
 \newcommand*{\keywords}[1]{\def\@keywords{#1}}
-% File information
-\newcommand*{\fileinfo}[1]{\def\@fileinfo{#1}}
-\newcommand*{\filehash}[1]{\def\@filehash{#1}}
 
 % Photo: \photo{<diameter>}{<photo>}
 \newcommand{\photo}[2]{\def\@photo{#2}\def\@photodiameter{#1}}

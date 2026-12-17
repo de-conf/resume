@@ -1,0 +1,26 @@
+\usepackage{fancyhdr}
+
+% Override any of these in the main document after \input{page-style}.
+\newcommand*{\firstPageTitle}{个人简历}
+\newcommand*{\runningTitle}{\resumeName}
+\newcommand*{\headerRight}{\resumeTagline}
+\newcommand*{\footerLeft}{\resumeName}
+\newcommand*{\footerRight}{\ttfamily\textcolor{accentcolor}{\thepage}\enspace/\enspace\PreviousTotalPages}
+\newcommand*{\lastPageNote}{}
+
+\fancypagestyle{resume}{%
+  \fancyhf{}%
+  \renewcommand{\headrule}{{\color{accentcolor!25}\hrule height 0.4pt}}%
+  \fancyhead[L]{\small\bfseries\color{accentcolor}%
+    \ifnum\value{page}=1\relax\firstPageTitle\else\runningTitle\fi}%
+  \fancyhead[R]{\footnotesize\color{accentcolor!75}\headerRight}%
+  \renewcommand{\footrule}{\color{accentcolor!25}\hrule height 0.4pt\vskip 5pt}%
+  \fancyfoot[C]{%
+    \footnotesize\color{black!60}%
+    \makebox[\linewidth][l]{\footerLeft\hfill\footerRight}%
+    \ifnum\value{page}=\PreviousTotalPages\relax
+      \ifdefempty{\lastPageNote}{}{\par\vspace{3pt}\raggedright\lastPageNote}%
+    \fi
+  }%
+}
+\pagestyle{resume}

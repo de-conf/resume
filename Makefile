@@ -1,5 +1,6 @@
-DEPS:= resume.cls resume.jpg fontawesome5.sty .latexmkrc md5-hashquine/build.py
-SRCS:= resume-zh.tex 
+DEPS:= resume.cls page-style.tex resume.jpg fontawesome5.sty .latexmkrc md5-hashquine/build.py md5-hashquine/optimized.pdf
+TEMPLATE:= main.tex resume.cls page-style.tex
+SRCS:= resume-zh.tex
 PDFS:= $(SRCS:%.tex=%.pdf)
 
 DATE= $(shell date +%Y%m%d)
@@ -9,6 +10,12 @@ DISTDIR= resume.$(DATE)
 TEXINPUTS:= .:fontawesome5:$(TEXINPUTS)
 
 all: zh
+template: $(TEMPLATE)
+	mkdir -p dist/template
+	cp $(TEMPLATE) dist/template/
+	cd dist/template && latexmk -norc -silent -halt-on-error -xelatex main.tex
+	zip -q - $(TEMPLATE) > dist/resume-template.zip
+
 zh: resume-zh.pdf
 	@python3 md5-hashquine/build.py --check $< || $(MAKE) -B $< -o md5-hashquine/.cache/.ready
 
@@ -36,4 +43,4 @@ cleanall:
 		latexmk -C $$f; \
 	done
 
-.PHONY: all  zh dist clean cleanall
+.PHONY: all zh template dist clean cleanall

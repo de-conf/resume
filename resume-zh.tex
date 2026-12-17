@@ -7,19 +7,24 @@
 
 % Chinese version
 \documentclass[zh]{resume}
+\input{page-style}
 
 % Adjust icon size (default: same size as the text)
 \iconsize{\Large}
 
 % File information shown on every page
-\fileinfo{%
-  \faCopyright{} 2024--\the\year, 陈佳庚 \hspace{0.5em}
+\renewcommand*{\footerLeft}{%
+  \faCopyright{} 2024--\the\year, \resumeName \hspace{0.5em}
   \creativecommons{by}{4.0} \hspace{0.5em}
   \githublink{de-conf}{resume} \hspace{0.5em}
   \faEdit{} \today
 }
 
-\filehash{\makebox[160bp][l]{\rule[-2bp]{0pt}{10bp}\special{pdf:content /ResumeHash MP}}}
+\renewcommand*{\lastPageNote}{%
+  \setlength{\fboxsep}{2pt}%
+  Resume MD5:\enspace\colorbox{accentcolor!6}{%
+    \makebox[160bp][l]{\rule[-2bp]{0pt}{10bp}\special{pdf:content /ResumeHash MP}}}%
+}
 
 \name{佳庚}{陈}
 
@@ -128,7 +133,7 @@
 \end{itemize}
 
 %======================================================================
-\sectionTitle{工作经验}{\faCode}
+\sectionTitle{工作经验}{\faBriefcase}
 %======================================================================
 \begin{itemize}
   \item 近 100+ 生产环境Linux服务器日常运维工作,以及处理突发应急事件.\\ 熟练处理各类Linux发行版(centos/debian/ubuntu/alpine)问题与故障. 
