@@ -47,7 +47,18 @@ make template
 
 ## 完整构建与自动发布
 
-个人版另需 IBM Plex Serif、IBM Plex Mono、Font Awesome 5 Free 和 Brands、Fontconfig、Python 3.13 及 pip。中文优先使用思源宋体 SC，未安装时使用 Noto Serif CJK SC。CI 从 Ubuntu 安装 `fonts-ibm-plex` 和 `fonts-noto-cjk`，从 TeX Live 注册 Font Awesome 5，不再从个人仓库下载字体。不同字体版本可能造成换行差异。
+### 1. 构建自己的 MD5 碰撞文件
+需要先安装 HashClash v1.2b（Linux），并确保 `md5-hashquine/.cache/hashclash/bin` 下有 `md5_diffpathforward`、`md5_diffpathconnect` 等可执行文件。然后运行：
+
+```bash
+python3 md5-hashquine/generate.py
+python3 -B md5-hashquine/card.py --install
+```
+
+`generate.py` 会按顺序计算 512 组 UniColl 碰撞并写入 `md5-hashquine/.cache/hashclash/work/progress.bin`；`card.py --install` 会校验前缀并把结果安装为 `md5-hashquine/optimized.pdf`，同时记录 SHA-256 到 `md5-hashquine/optimized.sha256`。计算耗时较长，断点不能在不同机器之间合并。
+
+### 2. 使用预计算模板快速生成
+仓库已保存个人构建的 `md5-hashquine/optimized.pdf`，直接运行即可：
 
 ```bash
 make zh
@@ -55,7 +66,9 @@ python3 md5-hashquine/build.py --check resume-zh.pdf
 md5sum resume-zh.pdf
 ```
 
-首次构建需联网安装 Python 依赖，安装目录为 `md5-hashquine/.cache/`。MD5 碰撞模板 `md5-hashquine/optimized.pdf` 已由个人构建并随仓库保存，构建时校验 SHA-256，不再请求上游发布页。`make zh` 通过 `.latexmkrc` 在 XeLaTeX 编译后处理末页，不能用单次 `xelatex` 代替。请保留个人版 `\lastPageNote` 中的 `/ResumeHash MP` 标记。末页 MD5 是自引用演示，不是数字签名，不能证明文件来源或防止恶意篡改。
+构建时会校验 `optimized.pdf` 的 SHA-256，不再请求上游发布页。`make zh` 通过 `.latexmkrc` 在 XeLaTeX 编译后处理末页，不能用单次 `xelatex` 代替。请保留 `\lastPageNote` 中的 `/ResumeHash MP` 标记。末页 MD5 是自引用演示，不是数字签名，不能证明文件来源或防止恶意篡改。
+
+个人版另需 IBM Plex Serif、IBM Plex Mono、Font Awesome 5 Free 和 Brands、Fontconfig、Python 3.13 及 pip。中文优先使用思源宋体 SC，未安装时使用 Noto Serif CJK SC。CI 从 Ubuntu 安装 `fonts-ibm-plex` 和 `fonts-noto-cjk`，从 TeX Live 注册 Font Awesome 5，不再从个人仓库下载字体。不同字体版本可能造成换行差异。首次构建需联网安装 Python 依赖，安装目录为 `md5-hashquine/.cache/`。
 
 Push 和 Pull Request 都会检查代码，验证同一份简历的独立编译和完整构建。只有推送到 `master` 且简历源码或构建依赖发生变化时，发布任务才会将通过测试的 `resume-zh.pdf` 提交回仓库。仅修改 README 不会触发 PDF 回写。
 
