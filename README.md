@@ -48,6 +48,7 @@ make template
 ## 完整构建与自动发布
 
 ### 1. 构建自己的 MD5 碰撞文件
+
 需要先安装 HashClash v1.2b（Linux），并确保 `md5-hashquine/.cache/hashclash/bin` 下有 `md5_diffpathforward`、`md5_diffpathconnect` 等可执行文件。然后运行：
 
 ```bash
@@ -55,9 +56,10 @@ python3 md5-hashquine/generate.py
 python3 -B md5-hashquine/card.py --install
 ```
 
-`generate.py` 会按顺序计算 512 组 UniColl 碰撞并写入 `md5-hashquine/.cache/hashclash/work/progress.bin`；`card.py --install` 会校验前缀并把结果安装为 `md5-hashquine/optimized.pdf`，同时记录 SHA-256 到 `md5-hashquine/optimized.sha256`。计算耗时较长，断点不能在不同机器之间合并。
+`generate.py` 会按顺序计算 512 组 UniColl 碰撞并写入进度文件；`card.py --install` 会校验前缀并把结果安装为 `md5-hashquine/optimized.pdf`，同时记录 SHA-256 到 `md5-hashquine/optimized.sha256`。计算耗时较长，断点不能在不同机器之间合并。
 
 ### 2. 使用预计算模板快速生成
+
 仓库已保存个人构建的 `md5-hashquine/optimized.pdf`，直接运行即可：
 
 ```bash
@@ -72,12 +74,12 @@ md5sum resume-zh.pdf
 
 Push 和 Pull Request 都会检查代码，验证同一份简历的独立编译和完整构建。只有推送到 `master` 且简历源码或构建依赖发生变化时，发布任务才会将通过测试的 `resume-zh.pdf` 提交回仓库。仅修改 README 不会触发 PDF 回写。
 
-### 为什么有两次 checkout？
+### 为什么工作流会 checkout 两次？
 
-`actions/checkout@…` 中 `@` 后面的 SHA 固定的是 **GitHub 官方工具的代码版本**，其对应的版本号写在行尾。它不会把简历锁定到某次历史提交。工作流默认检出本次推送的提交或 PR 的合并结果。
+`actions/checkout@…` 中 `@` 后面的 SHA 固定的是 **GitHub 官方工具的代码版本**，它不会把简历锁定到某次历史提交。
 
-- **构建与验证**：只读。仅在 `master` 推送时拉取完整历史（`fetch-depth: 0`），用来查找机器人上次发布的版本；其他情况只取当前版本。
-- **发布个人简历**：另一台运行器没有上一步的工作目录，因此再次检出。只有这一步所在的任务拥有写权限，且只下载本次测试通过的 PDF，不重新执行构建脚本。
+- **构建与验证**：只读任务，在 `master` 推送时拉取完整历史，用来查找上次发布的版本；其他情况只取当前版本。
+- **发布个人简历**：发布任务在另一台运行器上运行，没有上一步的工作目录，因此需要再次检出。只有这一步拥有写权限，且只下载本次测试通过的 PDF，不重新执行构建脚本。
 
 固定 SHA 防止版本漂移，不保证服务永久可用。GitHub 托管运行器仍需访问官方 Actions、Ubuntu 软件源及 PyPI；pip 缓存仅用于提速，失效时会重新下载。
 
