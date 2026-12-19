@@ -12,6 +12,5 @@ dist/
 *.tar.bz2
 resume-zh.synctex.gz
 resume-en.pdf
-main.pdf
-main.synctex.gz
 md5-hashquine/.cache/
+md5-hashquine/__pycache__/

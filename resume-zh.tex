@@ -5,14 +5,17 @@
 %% Created: 2019-04-11
 %%
 
-% Chinese version
+% The standalone ZIP omits the local MD5 postprocessor.
+\IfFileExists{md5-hashquine/build.py}{}{\PassOptionsToClass{portable}{resume}}
 \documentclass[zh]{resume}
 \input{page-style}
 
-% Adjust icon size (default: same size as the text)
-\iconsize{\Large}
+% 页眉：在这里修改文字，版式见 page-style.tex。
+\renewcommand*{\firstPageTitle}{个人简历}     % 首页左上
+\renewcommand*{\runningTitle}{\resumeName}   % 后续页左上，跟随 \name
+\renewcommand*{\headerRight}{\resumeTagline} % 每页右上，跟随 \tagline
 
-% File information shown on every page
+% 页脚左侧：版权、许可、仓库和日期
 \renewcommand*{\footerLeft}{%
   \faCopyright{} 2024--\the\year, \resumeName \hspace{0.5em}
   \creativecommons{by}{4.0} \hspace{0.5em}
@@ -20,12 +23,22 @@
   \faEdit{} \today
 }
 
-\renewcommand*{\lastPageNote}{%
-  \setlength{\fboxsep}{2pt}%
-  Resume MD5:\enspace\colorbox{accentcolor!6}{%
-    \makebox[160bp][l]{\rule[-2bp]{0pt}{10bp}\special{pdf:content /ResumeHash MP}}}%
+% 页脚右侧：当前页 / 总页数
+\renewcommand*{\footerRight}{%
+  \ttfamily\textcolor{accentcolor}{\thepage}\enspace/\enspace\PreviousTotalPages%
 }
 
+% 末页附注：个人版显示校验行，Overleaf 模板留空。
+\IfFileExists{md5-hashquine/build.py}{%
+\renewcommand*{\lastPageNote}{%
+  \setlength{\fboxsep}{2pt}%
+  This resume's MD5:\enspace\colorbox{accentcolor!6}{%
+    \makebox[160bp][l]{\rule[-2bp]{0pt}{10bp}\special{pdf:content /ResumeHash MP}}}%
+}%
+}{\renewcommand*{\lastPageNote}{}}
+
+% 个人信息
+\iconsize{\Large}
 \name{佳庚}{陈}
 
 \keywords{Linux, Programming, Python, C, Shell,Docker, SysAdmin, Ci,KVM}

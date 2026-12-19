@@ -19,15 +19,15 @@ except ImportError:
     sys.exit('Run make zh to install the local build dependencies')
 
 # HE7086/pdf-md5-hashquine, release "optimized" (see LICENSE).
-SHA256 = '1eeb3f26ff4917d3d234040090282a85cbaca43be2ab3e7371b58288fe71f3a9'
+TEMPLATE = Path(__file__).with_name('optimized.pdf')
 
 
 def image_prefix():
-    data = Path(__file__).with_name('optimized.pdf').read_bytes()
-    if hashlib.sha256(data).hexdigest() != SHA256:
+    data = TEMPLATE.read_bytes()
+    if hashlib.sha256(data).hexdigest() != TEMPLATE.with_suffix('.sha256').read_text().strip():
         sys.exit('Unexpected hashquine template SHA-256')
     # Only the header and 32 JPEG objects, never the example document.
-    return data[:data.index(b'37 0 obj\n')]
+    return data[:225344]
 
 
 # Unique pixel signatures of the pinned 8x16 images, in 0-9, a-f order.
@@ -59,9 +59,9 @@ class Outline(BasePen):
 
 
 class ResumeWriter(PdfWriter):
-    def __init__(self, reader):
+    def __init__(self, reader, prefix=None):
         super().__init__()
-        self.prefix = image_prefix()
+        self.prefix = image_prefix() if prefix is None else prefix
         # Reserve IDs before cloning so links, outlines and fonts are remapped.
         self._objects = [None] * 32
         self._info_obj = None
@@ -80,13 +80,13 @@ class ResumeWriter(PdfWriter):
             stream.write(b'\nendobj\n')
         return offsets, [0]
 
-    def hash_strip(self):
+    def hash_strip(self, color):
         font_path = subprocess.check_output(['fc-match', '-f', '%{file}', 'IBM Plex Mono'])
         font = TTFont(font_path.decode())
         glyphs = font.getGlyphSet()
         scale = 8 / font['head'].unitsPerEm
         images = ' '.join(f'/D{i} {i+1} 0 R' for i in range(32))
-        commands = ['0.1 0.1 0.46 rg']
+        commands = [color + ' rg']
         states = []
         for char, signature in zip('0123456789abcdef', SIGNATURES):
             # Magnify each test pixel over its entire cell. Lighten computes
@@ -127,17 +127,17 @@ class ResumeWriter(PdfWriter):
         strip.set_data(' '.join(commands).encode())
         return self._add_object(strip.flate_encode())
 
-    def render(self):
+    def render(self, color='0.1 0.1 0.46'):
         page = self.last_page
         resources = page['/Resources']
         images = resources.setdefault(NameObject('/XObject'), DictionaryObject()).get_object()
-        content, = page['/Contents']
-        content = content.get_object()
-        raw = content.get_data()
         marker = b'/ResumeHash MP'
-        if raw.count(marker) != 1:
+        streams = [ref.get_object() for ref in page['/Contents']]
+        if sum(s.get_data().count(marker) for s in streams) != 1:
             sys.exit('Expected exactly one hash marker on the last page')
-        images[NameObject('/ResumeHash')] = self.hash_strip()
+        content = next(s for s in streams if marker in s.get_data())
+        raw = content.get_data()
+        images[NameObject('/ResumeHash')] = self.hash_strip(color)
         content.set_data(raw.replace(marker, b'/ResumeHash Do'))
         output = BytesIO()
         self.write(output)
@@ -145,7 +145,7 @@ class ResumeWriter(PdfWriter):
         digest = hashlib.md5(data).hexdigest()
         # Each group has 16 JPEG scans. A short comment selects the visible
         # digit. Compensate the length change in word 2 of the next MD5 block.
-        switches = [m.start() + 2 for m in re.finditer(rb'\xff\xfe[\x00\x01]\x77', self.prefix)]
+        switches = list(switch_offsets(self.prefix))
         if len(switches) != 512:
             sys.exit('Invalid collision prefix')
         for i, pos in enumerate(switches):
@@ -153,20 +153,29 @@ class ResumeWriter(PdfWriter):
             delta = hide - data[pos]
             data[pos] = hide
             word = memoryview(data)[pos + 64:pos + 67]
-            word[:] = (int.from_bytes(word, 'little') - delta).to_bytes(3, 'little')
+            word[:] = ((int.from_bytes(word, 'little') - delta) % (1 << 24)).to_bytes(3, 'little')
         if hashlib.md5(data).hexdigest() != digest:
             sys.exit('MD5 collision verification failed')
         print('Resume MD5:', digest)
         return data
 
 
+def switch_offsets(data):
+    for pos in range(9, 225344, 64):
+        if data[pos-2:pos] == b'\xff\xfe' and data[pos+1:pos+2] == b'\x77':
+            yield pos
+
+
 def check(path):
     data = path.read_bytes()
     if b'/ResumeHash' not in data:
         return False
-    selected = [i % 16 for i, m in enumerate(re.finditer(rb'\xff\xfe[\x00\x01]\x77', data[:225344]))
-                if m[0][2] == 0]
-    return ''.join(format(i, 'x') for i in selected) == hashlib.md5(data).hexdigest()
+    digest = hashlib.md5(data).hexdigest()
+    switches = list(switch_offsets(data))
+    return len(switches) == 512 and all(
+        data[pos] == int(i % 16 != int(digest[i // 16], 16))
+        for i, pos in enumerate(switches)
+    )
 
 
 if __name__ == '__main__':

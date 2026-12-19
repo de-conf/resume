@@ -1,5 +1,5 @@
-DEPS:= resume.cls page-style.tex resume.jpg fontawesome5.sty .latexmkrc md5-hashquine/build.py md5-hashquine/optimized.pdf
-TEMPLATE:= main.tex resume.cls page-style.tex
+DEPS:= resume.cls page-style.tex resume.jpg fontawesome5.sty .latexmkrc md5-hashquine/build.py md5-hashquine/optimized.pdf md5-hashquine/optimized.sha256
+TEMPLATE:= resume-zh.tex resume.cls page-style.tex resume.jpg
 SRCS:= resume-zh.tex
 PDFS:= $(SRCS:%.tex=%.pdf)
 
@@ -13,7 +13,7 @@ all: zh
 template: $(TEMPLATE)
 	mkdir -p dist/template
 	cp $(TEMPLATE) dist/template/
-	cd dist/template && latexmk -norc -silent -halt-on-error -xelatex main.tex
+	cd dist/template && latexmk -norc -silent -halt-on-error -xelatex resume-zh.tex
 	zip -q - $(TEMPLATE) > dist/resume-template.zip
 
 zh: resume-zh.pdf

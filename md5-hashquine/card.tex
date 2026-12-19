@@ -1,0 +1,37 @@
+\documentclass{article}
+\usepackage[paperwidth=800bp,paperheight=450bp,margin=0pt]{geometry}
+\usepackage{fontspec,xeCJK,tikz,hyperref}
+\setmainfont{IBM Plex Serif}
+\setmonofont{IBM Plex Mono}
+\IfFontExistsTF{Source Han Serif SC}{\setCJKmainfont{Source Han Serif SC}}{\setCJKmainfont{Noto Serif CJK SC}}
+\hypersetup{pdfauthor={陈佳庚 / de-conf},pdftitle={Self Portrait / 01 · MD5 Hashquine},hidelinks}
+\definecolor{ink}{HTML}{091627}
+\definecolor{mint}{HTML}{64E7CA}
+\definecolor{paper}{HTML}{EFF6F7}
+\definecolor{dim}{HTML}{99B6CE}
+\pagecolor{ink}\pagestyle{empty}
+\newcommand{\type}[1]{\ttfamily\fontsize{#1}{#1}\selectfont}
+\begin{document}
+\noindent\begin{tikzpicture}[remember picture,overlay,x=1bp,y=1bp,shift={(current page.south west)},every node/.style={anchor=west,inner sep=0}]
+  \clip (0,0) rectangle (800,450);
+  \foreach \i in {0,...,42}{
+    \draw[mint!45!ink,opacity=.65,line width=.45bp]
+      (420,460) .. controls ({730-5*\i},{440-4*\i}) and ({455+3*\i},{240+4*\i}) .. (835,{230+4*\i});
+  }
+  \fill[mint] (46,403) rectangle (54,411);
+  \node[mint] at (64,407) {\type{11}\bfseries DE-CONF / SYSTEMS};
+  \node[dim] at (270,407) {\type{10}SELF PORTRAIT\quad 01};
+  \node[paper] at (44,331) {\fontsize{43}{48}\selectfont\bfseries 陈佳庚};
+  \node[mint] at (203,326) {\type{19}de-conf};
+  \node[dim] at (47,276) {\type{13}Linux\quad /\quad Cloud Infrastructure\quad /\quad DevOps};
+  \draw[dim!30!ink] (46,242) -- (754,242);
+  \node[mint] at (46,215) {\type{11}\bfseries MD5\quad /\quad THIS PDF};
+  \node[dim,anchor=east] at (754,215) {\type{10}128 BIT\quad :\quad 32 HEX};
+  \node at (46,164) {\special{pdf:content 4.425 0 0 4.425 0 0 cm /ResumeHash MP}};
+  \node[dim] at (46,119) {\type{11}\$ md5sum optimized.pdf};
+  \draw[dim!30!ink] (46,82) -- (754,82);
+  \node[paper] at (46,45) {\type{12}\href{https://deconf.xyz}{deconf.xyz}};
+  \node[paper] at (235,45) {\type{12}\href{https://github.com/de-conf}{github.com/de-conf}};
+  \node[mint,anchor=east] at (754,45) {\type{11}CPU\quad /\quad 512 UNICOLL PAIRS};
+\end{tikzpicture}\null
+\end{document}

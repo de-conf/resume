@@ -75,10 +75,10 @@ jobs:
           done
           fc-cache -f "$fonts"
 
-      - name: 构建通用模板并验证预览 PDF
+      - name: 打包简历模板并验证独立编译结果
         run: |
           make template
-          gs -q -dSAFER -dBATCH -dNOPAUSE -dPDFSTOPONERROR -sDEVICE=nullpage dist/template/main.pdf
+          gs -q -dSAFER -dBATCH -dNOPAUSE -dPDFSTOPONERROR -sDEVICE=nullpage dist/template/resume-zh.pdf
 
       - name: 从源码重新编译个人简历
         # 仓库已跟踪 PDF，强制重建以免误测旧文件。

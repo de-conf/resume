@@ -1,16 +1,21 @@
 # 中文简历模板 · XeLaTeX
 
-[查看个人简历](resume-zh.pdf) · [模板示例](main.tex) · [页眉与页脚](page-style.tex) · [构建流程](.github/workflows/ci.yml)
+[查看简历 PDF](resume-zh.pdf) · [模板源码](resume-zh.tex) · [页眉与页脚](page-style.tex) · [构建流程](.github/workflows/ci.yml)
 
-写自己的简历，从 **`main.tex`** 开始。它使用虚构示例、A4 单栏布局和 TeX Live 自带字体，不需要照片、Python 或 MD5 处理。`resume-zh.tex` 是仓库作者的个人版，使用独立的发布流程。
+我的简历就是模板。**`resume-zh.tex` 是唯一主文件**，本地构建、Overleaf 和 GitHub Actions 共用这份正文。排版由 `resume.cls` 控制，页眉页脚在 `page-style.tex` 中设置。
+
+| 命令 | 输出 | 适用场景 |
+| --- | --- | --- |
+| `make template` | `dist/resume-template.zip`、`dist/template/resume-zh.pdf` | 上传 Overleaf 或仅用 XeLaTeX 编译，无 MD5 行 |
+| `make zh` | `resume-zh.pdf` | 使用仓库完整构建流程，末页显示文件自身的 MD5 |
 
 ## 上传到 Overleaf
 
-1. 新建空项目，只上传 [main.tex](main.tex)、[resume.cls](resume.cls) 和 [page-style.tex](page-style.tex)，放在同一目录。也可以直接导入下方生成的 ZIP。
-2. 主文件设为 `main.tex`，编译器选 **XeLaTeX**，使用较新的完整 TeX Live。
-3. 修改 `\name{名}{姓}`、`\tagline`、`\keywords`、`\profile` 和各节正文。记得一并替换页脚邮箱。要显示头像，上传 `photo.jpg` 并取消 `\photo` 那一行的注释。
+1. 导入 `dist/resume-template.zip`，或新建空项目，只上传 [resume-zh.tex](resume-zh.tex)、[resume.cls](resume.cls)、[page-style.tex](page-style.tex) 和 [resume.jpg](resume.jpg)。
+2. 主文件设为 `resume-zh.tex`，编译器选 **XeLaTeX**。上传包使用 TeX Live 自带字体，不需要 Python 或额外的构建脚本。
+3. 修改 `\name{名}{姓}`、`\tagline`、`\keywords`、`\profile`、`\footerLeft` 和各节正文。替换 `resume.jpg`，或注释掉 `\photo{64pt}{resume.jpg}` 隐藏头像。
 
-不要把整个仓库当作模板上传：根目录包含个人资料、本地版 `fontawesome5.sty` 和个人版编译配置。
+**分享前请检查个人信息。** ZIP 包含作者的真实简历与照片，不会自动匿名化。即使注释了 `\photo`，打包仍会包含 `resume.jpg`。不要把整个仓库上传到 Overleaf。
 
 ## 本地生成模板
 
@@ -22,16 +27,11 @@ sudo apt-get install make zip latexmk texlive-xetex texlive-lang-chinese \
 make template
 ```
 
-| 输出 | 用途 |
-| --- | --- |
-| `dist/template/main.pdf` | 模板预览 |
-| `dist/resume-template.zip` | 只包含上述三个源文件，可直接上传 |
-
-解压后运行 `latexmk -xelatex main.tex` 即可独立编译。直接使用 `xelatex` 时至少编译两遍，使总页数和末页备注生效。请修改根目录源文件，`dist/template/` 中的副本会在下次构建时更新。自行添加的照片需要另外上传。
+解压后运行 `latexmk -xelatex resume-zh.tex` 即可独立编译。直接使用 `xelatex` 时至少编译两遍，使总页数生效。请修改仓库根目录的源文件，`dist/template/` 中的副本会在下次构建时更新。
 
 ## 定制页眉页脚
 
-在主文件的 `\input{page-style}` 之后、`\begin{document}` 之前设置。示例已定义的项目直接修改原行即可。
+在 `\input{page-style}` 之后、`\begin{document}` 之前设置。已有的 `\footerLeft` 直接修改原定义。完整构建需要保留 `\lastPageNote` 中的 MD5 标记。
 
 ```tex
 \renewcommand*{\firstPageTitle}{个人简历}
@@ -39,14 +39,13 @@ make template
 \renewcommand*{\headerRight}{\resumeTagline}
 \renewcommand*{\footerLeft}{\resumeName\quad\texttt{hello@example.com}}
 \renewcommand*{\footerRight}{\thepage{} / \PreviousTotalPages}
-\renewcommand*{\lastPageNote}{更新日期：\today}
 ```
 
-首页左侧用 `\firstPageTitle`，续页改用 `\runningTitle`。右侧和页脚两端通用于所有页面。将某项设为 `{}` 即可隐藏；末页备注默认关闭。字号、颜色、分隔线和对齐方式集中在 `page-style.tex`。首页的头像和联系方式属于正文资料区，用 `\photo` 和 `\profile` 设置。
+首页左侧用 `\firstPageTitle`，续页改用 `\runningTitle`。右侧和页脚两端通用于所有页面。将某项设为 `{}` 即可隐藏。字号、颜色、分隔线和对齐方式集中在 `page-style.tex`。首页的头像和联系方式属于正文资料区，用 `\photo` 和 `\profile` 设置。
 
-用 `\documentclass[zh,portable,monochrome]{resume}` 可切换为黑白主题。正文示例展示了 `\sectionTitle`、`entries`、`competences` 和 `educations` 的用法。
+用 `\documentclass[zh,monochrome]{resume}` 可切换为黑白主题。没有 `md5-hashquine/build.py` 时，主文件会自动启用 `portable` 字体选项并省略 MD5 行。
 
-## 个人版与自动发布
+## 完整构建与自动发布
 
 个人版另需 IBM Plex Serif、IBM Plex Mono、Font Awesome 5 Free 和 Brands、Fontconfig、Python 3.13 及 pip。中文优先使用思源宋体 SC，未安装时使用 Noto Serif CJK SC。CI 从 Ubuntu 安装 `fonts-ibm-plex` 和 `fonts-noto-cjk`，从 TeX Live 注册 Font Awesome 5，不再从个人仓库下载字体。不同字体版本可能造成换行差异。
 
@@ -58,7 +57,7 @@ md5sum resume-zh.pdf
 
 首次构建需联网安装 Python 依赖，安装目录为 `md5-hashquine/.cache/`。[HE7086 的预计算模板](https://github.com/HE7086/pdf-md5-hashquine/releases/tag/optimized) 已随仓库保存在 `md5-hashquine/optimized.pdf`，构建时校验 SHA-256，不请求上游发布页。`make zh` 通过 `.latexmkrc` 在 XeLaTeX 编译后处理末页，不能用单次 `xelatex` 代替。请保留个人版 `\lastPageNote` 中的 `/ResumeHash MP` 标记。末页 MD5 是自引用演示，不是数字签名，不能证明文件来源或防止恶意篡改。
 
-Push 和 Pull Request 都会检查代码、构建模板和个人版并测试 PDF。只有推送到 `master` 且个人版输入发生变化时，发布任务才会将通过测试的 `resume-zh.pdf` 提交回仓库。仅修改 `main.tex` 不会发布个人版。只需模板时可直接使用 ZIP，无需启用工作流。
+Push 和 Pull Request 都会检查代码，验证同一份简历的独立编译和完整构建。只有推送到 `master` 且简历源码或构建依赖发生变化时，发布任务才会将通过测试的 `resume-zh.pdf` 提交回仓库。仅修改 README 不会触发 PDF 回写。
 
 ### 为什么有两次 checkout？
 
@@ -73,4 +72,4 @@ Push 和 Pull Request 都会检查代码、构建模板和个人版并测试 PDF
 
 - [简历文档类](resume.cls)：[LPPL 1.3c](https://www.latex-project.org/lppl.txt)，源自 [YAAC](https://github.com/darwiin/yaac-another-awesome-cv)。
 - [Font Awesome 映射生成器](fontawesome5/make-fontawesome5.py)：MIT。碰撞图像数据见 [HE7086 的 MIT 许可](md5-hashquine/LICENSE)。
-- 示例及简历内容：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，作者 [de-conf](https://github.com/de-conf/resume)。
+- 简历内容：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，作者 [de-conf](https://github.com/de-conf/resume)。
