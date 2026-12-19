@@ -1,0 +1,25 @@
+{
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "latex-workshop.latex.outDir": "%DIR%/dist/preview",
+  "latex-workshop.latex.recipe.default": "first",
+  "latex-workshop.latex.recipes": [
+    { "name": "XeLaTeX preview", "tools": ["latexmk-preview"] }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "latexmk-preview",
+      "command": "latexmk",
+      "args": [
+        "-norc",
+        "-xelatex",
+        "-g",
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-halt-on-error",
+        "-outdir=%OUTDIR%",
+        "%DOC%"
+      ]
+    }
+  ]
+}
