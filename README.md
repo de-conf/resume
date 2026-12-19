@@ -55,7 +55,7 @@ python3 md5-hashquine/build.py --check resume-zh.pdf
 md5sum resume-zh.pdf
 ```
 
-首次构建需联网安装 Python 依赖，安装目录为 `md5-hashquine/.cache/`。[HE7086 的预计算模板](https://github.com/HE7086/pdf-md5-hashquine/releases/tag/optimized) 已随仓库保存在 `md5-hashquine/optimized.pdf`，构建时校验 SHA-256，不请求上游发布页。`make zh` 通过 `.latexmkrc` 在 XeLaTeX 编译后处理末页，不能用单次 `xelatex` 代替。请保留个人版 `\lastPageNote` 中的 `/ResumeHash MP` 标记。末页 MD5 是自引用演示，不是数字签名，不能证明文件来源或防止恶意篡改。
+首次构建需联网安装 Python 依赖，安装目录为 `md5-hashquine/.cache/`。MD5 碰撞模板 `md5-hashquine/optimized.pdf` 已由个人构建并随仓库保存，构建时校验 SHA-256，不再请求上游发布页。`make zh` 通过 `.latexmkrc` 在 XeLaTeX 编译后处理末页，不能用单次 `xelatex` 代替。请保留个人版 `\lastPageNote` 中的 `/ResumeHash MP` 标记。末页 MD5 是自引用演示，不是数字签名，不能证明文件来源或防止恶意篡改。
 
 Push 和 Pull Request 都会检查代码，验证同一份简历的独立编译和完整构建。只有推送到 `master` 且简历源码或构建依赖发生变化时，发布任务才会将通过测试的 `resume-zh.pdf` 提交回仓库。仅修改 README 不会触发 PDF 回写。
 
